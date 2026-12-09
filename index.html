@@ -7,7 +7,7 @@
   <title>SmA-SPorts</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="stylesheet" href="style.css" />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
 </head>
 <body>
 
@@ -18,20 +18,21 @@
         <div class="logo-badge">⚽</div>
         <div>
           <h1>SmA-SPorts</h1>
-          <span class="subtitle">نتائج ومباريات مباشرة</span>
+          <span class="subtitle" data-i18n="subtitle">Live Scores & Standings</span>
         </div>
       </div>
       <div class="header-actions">
-        <button id="refreshBtn" class="icon-btn" title="تحديث">↻</button>
-        <button id="favFilterBtn" class="icon-btn" title="المفضلة">★</button>
+        <button id="langBtn" class="icon-btn" title="Language">AR</button>
+        <button id="refreshBtn" class="icon-btn" title="Refresh">↻</button>
+        <button id="favFilterBtn" class="icon-btn" title="Favorites">★</button>
       </div>
     </div>
 
     <!-- شريط اختيار التاريخ -->
     <div class="date-tabs" id="dateTabs">
-      <button class="date-tab" data-offset="-1">البارح</button>
-      <button class="date-tab active" data-offset="0">اليوم • LIVE</button>
-      <button class="date-tab" data-offset="1">غداً</button>
+      <button class="date-tab" data-offset="-1" data-i18n="yesterday">Yesterday</button>
+      <button class="date-tab active" data-offset="0" data-i18n="todayLive">Today • LIVE</button>
+      <button class="date-tab" data-offset="1" data-i18n="tomorrow">Tomorrow</button>
     </div>
   </header>
 
@@ -39,50 +40,46 @@
   <main class="container">
     <!-- شريط اختيار البطولة -->
     <div class="league-pills" id="leaguePills">
-      <button class="pill active" data-league="ALL">الكل</button>
-      <button class="pill" data-league="CL">دوري الأبطال</button>
-      <button class="pill" data-league="PL">الإنجليزي</button>
-      <button class="pill" data-league="PD">الإسباني</button>
-      <button class="pill" data-league="SA">الإيطالي</button>
+      <button class="pill active" data-league="ALL" data-i18n="allLeagues">All</button>
+      <button class="pill" data-league="CL" data-i18n="leagueCL">Champions League</button>
+      <button class="pill" data-league="PL" data-i18n="leaguePL">Premier League</button>
+      <button class="pill" data-league="PD" data-i18n="leaguePD">La Liga</button>
+      <button class="pill" data-league="SA" data-i18n="leagueSA">Serie A</button>
     </div>
 
     <!-- قسم المباريات -->
     <section id="matchesSection" class="view-section active">
-      <div id="matchesList" class="matches-list">
-        <div class="loading-box">جاري تحميل المباريات في SmA-SPorts...</div>
-      </div>
+      <div id="matchesList" class="matches-list"></div>
     </section>
 
     <!-- قسم الترتيب -->
     <section id="standingsSection" class="view-section">
       <div class="section-header">
-        <h2>جدول الترتيب</h2>
+        <h2 data-i18n="standingsTitle">Standings</h2>
         <select id="standingsLeagueSelect" class="league-select">
-          <option value="PL">الدوري الإنجليزي</option>
-          <option value="PD">الدوري الإسباني</option>
-          <option value="SA">الدوري الإيطالي</option>
-          <option value="BL1">الدوري الألماني</option>
+          <option value="PL" data-i18n="leaguePL">Premier League</option>
+          <option value="PD" data-i18n="leaguePD">La Liga</option>
+          <option value="SA" data-i18n="leagueSA">Serie A</option>
+          <option value="BL1" data-i18n="leagueBL1">Bundesliga</option>
         </select>
       </div>
-      <div id="standingsContainer" class="standings-card">
-        <div class="loading-box">اختر البطولة لعرض الترتيب</div>
-      </div>
+      <div id="standingsContainer" class="standings-card"></div>
     </section>
 
     <!-- قسم الإعدادات وربط الـ API -->
     <section id="settingsSection" class="view-section">
       <div class="settings-card">
-        <h2>إعدادات SmA-SPorts والبيانات (API)</h2>
-        <p class="hint">أدخل مفتاح Football-Data.org المجاني لتفعيل النتائج الحقيقية المباشرة.</p>
-        <input type="text" id="apiKeyInput" placeholder="ألصق API Key هنا..." />
-        <button id="saveApiBtn" class="primary-btn">حفظ وتفعيل البيانات الحقيقية</button>
+        <h2 data-i18n="settingsTitle">API & App Settings</h2>
+        <p class="hint" data-i18n="apiHint">Enter your free Football-Data.org API key to load live data.</p>
+        <input type="text" id="apiKeyInput" />
+        <button id="saveApiBtn" class="primary-btn" data-i18n="saveKey">Save API Key</button>
         <p id="apiStatus" class="status-text"></p>
       </div>
     </section>
 
     <!-- مساحة إعلانية نظيفة وغير مزعجة -->
     <div class="ad-slot">
-      <span>مساحة إعلانية • SmA-SPorts Ad</span>
+      <span data-i18n="adPlaceholder">Sponsored • SmA-SPorts</span>
     </div>
   </main>
 
@@ -90,7 +87,7 @@
   <div id="matchModal" class="modal hidden">
     <div class="modal-content">
       <div class="modal-header">
-        <span id="modalLeague">البطولة</span>
+        <span id="modalLeague"></span>
         <button id="closeModalBtn" class="close-btn">✕</button>
       </div>
       <div id="modalBody" class="modal-body"></div>
@@ -101,15 +98,15 @@
   <nav class="bottom-nav">
     <button class="nav-item active" data-target="matchesSection">
       <span class="nav-icon">🏟️</span>
-      <span>المباريات</span>
+      <span data-i18n="navMatches">Matches</span>
     </button>
     <button class="nav-item" data-target="standingsSection">
       <span class="nav-icon">📊</span>
-      <span>الترتيب</span>
+      <span data-i18n="navStandings">Standings</span>
     </button>
     <button class="nav-item" data-target="settingsSection">
       <span class="nav-icon">⚙️</span>
-      <span>الإعدادات</span>
+      <span data-i18n="navSettings">Settings</span>
     </button>
   </nav>
 
