@@ -459,3 +459,13 @@ body {
 .nav-icon {
   font-size: 17px;
 }
+.pill.live-pill {
+  border-color: rgba(239, 68, 68, 0.45);
+  color: #fca5a5;
+}
+
+.pill.live-pill.active {
+  background: linear-gradient(135deg, #dc2626, #7c3aed);
+  color: #ffffff;
+}
+
