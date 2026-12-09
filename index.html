@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#5b21b6" />
+  <title>SmA-SPorts</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <!-- الشريط العلوي البنفسجي المتدرج -->
+  <header class="app-header">
+    <div class="top-bar">
+      <div class="brand">
+        <div class="logo-badge">⚽</div>
+        <div>
+          <h1>SmA-SPorts</h1>
+          <span class="subtitle">نتائج ومباريات مباشرة</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="refreshBtn" class="icon-btn" title="تحديث">↻</button>
+        <button id="favFilterBtn" class="icon-btn" title="المفضلة">★</button>
+      </div>
+    </div>
+
+    <!-- شريط اختيار التاريخ -->
+    <div class="date-tabs" id="dateTabs">
+      <button class="date-tab" data-offset="-1">البارح</button>
+      <button class="date-tab active" data-offset="0">اليوم • LIVE</button>
+      <button class="date-tab" data-offset="1">غداً</button>
+    </div>
+  </header>
+
+  <!-- المحتوى الرئيسي -->
+  <main class="container">
+    <!-- شريط اختيار البطولة -->
+    <div class="league-pills" id="leaguePills">
+      <button class="pill active" data-league="ALL">الكل</button>
+      <button class="pill" data-league="CL">دوري الأبطال</button>
+      <button class="pill" data-league="PL">الإنجليزي</button>
+      <button class="pill" data-league="PD">الإسباني</button>
+      <button class="pill" data-league="SA">الإيطالي</button>
+    </div>
+
+    <!-- قسم المباريات -->
+    <section id="matchesSection" class="view-section active">
+      <div id="matchesList" class="matches-list">
+        <div class="loading-box">جاري تحميل المباريات في SmA-SPorts...</div>
+      </div>
+    </section>
+
+    <!-- قسم الترتيب -->
+    <section id="standingsSection" class="view-section">
+      <div class="section-header">
+        <h2>جدول الترتيب</h2>
+        <select id="standingsLeagueSelect" class="league-select">
+          <option value="PL">الدوري الإنجليزي</option>
+          <option value="PD">الدوري الإسباني</option>
+          <option value="SA">الدوري الإيطالي</option>
+          <option value="BL1">الدوري الألماني</option>
+        </select>
+      </div>
+      <div id="standingsContainer" class="standings-card">
+        <div class="loading-box">اختر البطولة لعرض الترتيب</div>
+      </div>
+    </section>
+
+    <!-- قسم الإعدادات وربط الـ API -->
+    <section id="settingsSection" class="view-section">
+      <div class="settings-card">
+        <h2>إعدادات SmA-SPorts والبيانات (API)</h2>
+        <p class="hint">أدخل مفتاح Football-Data.org المجاني لتفعيل النتائج الحقيقية المباشرة.</p>
+        <input type="text" id="apiKeyInput" placeholder="ألصق API Key هنا..." />
+        <button id="saveApiBtn" class="primary-btn">حفظ وتفعيل البيانات الحقيقية</button>
+        <p id="apiStatus" class="status-text"></p>
+      </div>
+    </section>
+
+    <!-- مساحة إعلانية نظيفة وغير مزعجة -->
+    <div class="ad-slot">
+      <span>مساحة إعلانية • SmA-SPorts Ad</span>
+    </div>
+  </main>
+
+  <!-- نافذة تفاصيل المباراة -->
+  <div id="matchModal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <span id="modalLeague">البطولة</span>
+        <button id="closeModalBtn" class="close-btn">✕</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- شريط التنقل السفلي -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" data-target="matchesSection">
+      <span class="nav-icon">🏟️</span>
+      <span>المباريات</span>
+    </button>
+    <button class="nav-item" data-target="standingsSection">
+      <span class="nav-icon">📊</span>
+      <span>الترتيب</span>
+    </button>
+    <button class="nav-item" data-target="settingsSection">
+      <span class="nav-icon">⚙️</span>
+      <span>الإعدادات</span>
+    </button>
+  </nav>
+
+  <script src="app.js"></script>
+</body>
+</html>
