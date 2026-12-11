@@ -492,3 +492,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   applyLanguage();
 });
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
