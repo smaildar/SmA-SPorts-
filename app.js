@@ -6,6 +6,7 @@ const TRANSLATIONS = {
     todayLive: "اليوم • مباشر",
     tomorrow: "غداً",
     allLeagues: "الكل",
+    liveOnly: "مباشر الآن",
     leagueCL: "دوري أبطال أوروبا",
     leaguePL: "الدوري الإنجليزي",
     leaguePD: "الدوري الإسباني",
@@ -44,6 +45,7 @@ const TRANSLATIONS = {
     todayLive: "Aujourd'hui • LIVE",
     tomorrow: "Demain",
     allLeagues: "Tous",
+    liveOnly: "EN DIRECT",
     leagueCL: "Ligue des Champions",
     leaguePL: "Premier League",
     leaguePD: "La Liga",
@@ -82,6 +84,7 @@ const TRANSLATIONS = {
     todayLive: "Today • LIVE",
     tomorrow: "Tomorrow",
     allLeagues: "All",
+    liveOnly: "LIVE NOW",
     leagueCL: "Champions League",
     leaguePL: "Premier League",
     leaguePD: "La Liga",
@@ -230,25 +233,41 @@ function getDateString(offset) {
   return d.toISOString().split("T")[0];
 }
 
-async function fetchRealMatchesIfConfigured() {
-  if (!state.apiKey) return null;
+async function fetchFootballDataJson(endpointUrl, apiKey) {
+  const headers = { "X-Auth-Token": apiKey };
+  try {
+    const directRes = await fetch(endpointUrl, { headers });
+    if (directRes.ok) {
+      return await directRes.json();
+    }
+  } catch {
+    // غادي نجربو مسار وسيط إلى كان حجب CORS من المتصفح
+  }
+
+  const proxyUrl = `https://corsproxy.io/?${encodeURIComponent(endpointUrl)}`;
+  const proxyRes = await fetch(proxyUrl, { headers });
+  if (!proxyRes.ok) {
+    throw new Error(`HTTP ${proxyRes.status}`);
+  }
+  return await proxyRes.json();
+}
+
+async function fetchRealMatchesIfConfigured(forceRefresh = false) {
+  if (!state.apiKey) return { source: "sample", matches: SAMPLE_MATCHES };
 
   const dateStr = getDateString(state.dateOffset);
   const cacheKey = `sma_cache_matches_${dateStr}`;
   const cached = JSON.parse(localStorage.getItem(cacheKey) || "null");
   const now = Date.now();
 
-  // تخزين مؤقت لمدة 90 ثانية لتوفير رصيد طلبات الـ API
-  if (cached && now - cached.timestamp < 90000) {
-    return cached.data;
+  if (!forceRefresh && cached && now - cached.timestamp < 90000) {
+    return { source: "live", matches: cached.data };
   }
 
   try {
-    const res = await fetch(`https://api.football-data.org/v4/matches?dateFrom=${dateStr}&dateTo=${dateStr}`, {
-      headers: { "X-Auth-Token": state.apiKey }
-    });
-    if (!res.ok) return null;
-    const json = await res.json();
+    const endpoint = `https://api.football-data.org/v4/matches?dateFrom=${dateStr}&dateTo=${dateStr}`;
+    const json = await fetchFootballDataJson(endpoint, state.apiKey);
+
     const mapped = (json.matches || [])
       .filter((m) => ["CL", "PL", "PD", "SA"].includes(m.competition?.code))
       .map((m) => {
@@ -272,23 +291,26 @@ async function fetchRealMatchesIfConfigured() {
       });
 
     localStorage.setItem(cacheKey, JSON.stringify({ timestamp: now, data: mapped }));
-    return mapped;
+    return { source: "live", matches: mapped };
   } catch {
-    return null;
+    return { source: "sample", matches: SAMPLE_MATCHES };
   }
 }
 
-async function renderMatches() {
+async function renderMatches(forceRefresh = false) {
   const container = document.getElementById("matchesList");
   if (!container) return;
   container.innerHTML = `<div class="loading-box">${t("loadingMatches")}</div>`;
 
-  const liveData = await fetchRealMatchesIfConfigured();
-  let list = liveData && liveData.length > 0 ? liveData : SAMPLE_MATCHES;
+  const result = await fetchRealMatchesIfConfigured(forceRefresh);
+  let list = result.matches || [];
 
-  if (state.league !== "ALL") {
+  if (state.league === "LIVE") {
+    list = list.filter((m) => m.state === "live");
+  } else if (state.league !== "ALL") {
     list = list.filter((m) => m.league === state.league);
   }
+
   if (state.onlyFavs) {
     list = list.filter((m) => state.favorites.includes(m.id));
   }
@@ -353,7 +375,7 @@ async function renderMatches() {
         state.favorites.push(id);
       }
       localStorage.setItem("sma_favs", JSON.stringify(state.favorites));
-      renderMatches();
+      renderMatches(false);
     });
   });
 
@@ -436,7 +458,7 @@ document.addEventListener("DOMContentLoaded", () => {
       document.querySelectorAll(".date-tab").forEach((x) => x.classList.remove("active"));
       tab.classList.add("active");
       state.dateOffset = Number(tab.getAttribute("data-offset") || 0);
-      renderMatches();
+      renderMatches(false);
     });
   });
 
@@ -445,18 +467,18 @@ document.addEventListener("DOMContentLoaded", () => {
       document.querySelectorAll(".pill").forEach((x) => x.classList.remove("active"));
       pill.classList.add("active");
       state.league = pill.getAttribute("data-league") || "ALL";
-      renderMatches();
+      renderMatches(false);
     });
   });
 
   document.getElementById("favFilterBtn")?.addEventListener("click", (e) => {
     state.onlyFavs = !state.onlyFavs;
     e.currentTarget.classList.toggle("active", state.onlyFavs);
-    renderMatches();
+    renderMatches(false);
   });
 
   document.getElementById("refreshBtn")?.addEventListener("click", () => {
-    renderMatches();
+    renderMatches(true);
   });
 
   document.getElementById("standingsLeagueSelect")?.addEventListener("change", renderStandings);
@@ -472,7 +494,7 @@ document.addEventListener("DOMContentLoaded", () => {
       localStorage.removeItem("sma_api_key");
       if (statusEl) statusEl.textContent = t("keyCleared");
     }
-    renderMatches();
+    renderMatches(true);
   });
 
   document.querySelectorAll(".nav-item").forEach((nav) => {
