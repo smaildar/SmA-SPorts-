@@ -14,11 +14,11 @@ const TRANSLATIONS = {
     leagueBL1: "الدوري الألماني",
     standingsTitle: "جدول الترتيب",
     settingsTitle: "إعدادات البيانات (API)",
-    apiHint: "أدخل مفتاح Football-Data.org المجاني لعرض النتائج الحقيقية مع تخزين مؤقت تلقائي.",
-    apiPlaceholder: "ألصق مفتاح API هنا...",
+    apiHint: "يتم جلب المباريات مباشرة من TheSportsDB مع تخزين مؤقت تلقائي.",
+    apiPlaceholder: "مفتاح اختياري (الافتراضي: 1)...",
     saveKey: "حفظ المفتاح",
     keySaved: "تم حفظ المفتاح بنجاح.",
-    keyCleared: "تم مسح المفتاح والاعتماد على بيانات المعاينة.",
+    keyCleared: "تمت إعادة الضبط إلى المفتاح المجاني الافتراضي.",
     loadingMatches: "جاري تحميل المباريات...",
     loadingStandings: "جاري تحميل الترتيب...",
     noMatches: "لا توجد مباريات مطابقة لهذا الاختيار.",
@@ -53,11 +53,11 @@ const TRANSLATIONS = {
     leagueBL1: "Bundesliga",
     standingsTitle: "Classement",
     settingsTitle: "Paramètres API",
-    apiHint: "Saisissez votre clé gratuite Football-Data.org pour activer les données en direct.",
-    apiPlaceholder: "Collez votre clé API ici...",
+    apiHint: "Les matchs sont chargés via TheSportsDB avec mise en cache automatique.",
+    apiPlaceholder: "Clé optionnelle (par défaut : 1)...",
     saveKey: "Enregistrer la clé",
     keySaved: "Clé API enregistrée.",
-    keyCleared: "Clé supprimée. Mode aperçu actif.",
+    keyCleared: "Clé réinitialisée sur la clé gratuite par défaut.",
     loadingMatches: "Chargement des matchs...",
     loadingStandings: "Chargement du classement...",
     noMatches: "Aucun match trouvé pour ce filtre.",
@@ -92,11 +92,11 @@ const TRANSLATIONS = {
     leagueBL1: "Bundesliga",
     standingsTitle: "Standings",
     settingsTitle: "API & App Settings",
-    apiHint: "Enter your free Football-Data.org API key to enable live match data with caching.",
-    apiPlaceholder: "Paste your API key here...",
+    apiHint: "Matches are fetched from TheSportsDB with automatic caching.",
+    apiPlaceholder: "Optional key (default: 1)...",
     saveKey: "Save API Key",
     keySaved: "API key saved successfully.",
-    keyCleared: "API key cleared. Preview data active.",
+    keyCleared: "Reset to default free key.",
     loadingMatches: "Loading matches...",
     loadingStandings: "Loading standings...",
     noMatches: "No matches found for this selection.",
@@ -199,7 +199,7 @@ let state = {
   league: "ALL",
   onlyFavs: false,
   favorites: JSON.parse(localStorage.getItem("sma_favs") || "[]"),
-  apiKey: localStorage.getItem("sma_api_key") || ""
+  apiKey: localStorage.getItem("sma_api_key") || "1"
 };
 
 function t(key) {
@@ -233,56 +233,62 @@ function getDateString(offset) {
   return d.toISOString().split("T")[0];
 }
 
-function mapFootballDataMatches(rawMatches) {
-  return rawMatches
-    .filter((m) => ["CL", "PL", "PD", "SA"].includes(m.competition?.code))
-    .map((m) => {
-      const isLive = ["IN_PLAY", "PAUSED"].includes(m.status);
-      const isFinished = m.status === "FINISHED";
-      return {
-        id: m.id,
-        league: m.competition.code,
-        leagueNameKey: `league${m.competition.code}`,
-        home: m.homeTeam.shortName || m.homeTeam.name,
-        away: m.awayTeam.shortName || m.awayTeam.name,
-        homeLogo: m.homeTeam.crest || "",
-        awayLogo: m.awayTeam.crest || "",
-        homeScore: m.score?.fullTime?.home ?? 0,
-        awayScore: m.score?.fullTime?.away ?? 0,
-        state: isLive ? "live" : isFinished ? "finished" : "scheduled",
-        minute: isLive ? "LIVE" : undefined,
-        time: new Date(m.utcDate).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-        venue: m.venue || "Stadium"
-      };
-    });
+function mapLeagueCode(leagueName = "") {
+  const s = leagueName.toLowerCase();
+  if (s.includes("champions league")) return { code: "CL", key: "leagueCL" };
+  if (s.includes("premier league")) return { code: "PL", key: "leaguePL" };
+  if (s.includes("la liga") || s.includes("primera division")) return { code: "PD", key: "leaguePD" };
+  if (s.includes("serie a")) return { code: "SA", key: "leagueSA" };
+  if (s.includes("bundesliga")) return { code: "BL1", key: "leagueBL1" };
+  return null;
 }
 
-async function fetchFootballDataJson(endpointUrl, apiKey) {
-  const headers = { "X-Auth-Token": apiKey };
-  try {
-    const directRes = await fetch(endpointUrl, { headers });
-    if (directRes.ok) {
-      return await directRes.json();
-    }
-  } catch {
-    // محاولة عبر وسيط في حال حجب المتصفح الطلب المباشر
-  }
+function mapSportsDbEvents(events = []) {
+  return events
+    .filter((ev) => (ev.strSport || "").toLowerCase() === "soccer")
+    .map((ev) => {
+      const leagueInfo = mapLeagueCode(ev.strLeague || "");
+      if (!leagueInfo) return null;
 
-  const proxyUrl = `https://corsproxy.io/?${encodeURIComponent(endpointUrl)}`;
-  const proxyRes = await fetch(proxyUrl, { headers });
-  if (!proxyRes.ok) {
-    throw new Error(`HTTP ${proxyRes.status}`);
-  }
-  return await proxyRes.json();
+      const hasHomeScore = ev.intHomeScore !== null && ev.intHomeScore !== undefined && ev.intHomeScore !== "";
+      const hasAwayScore = ev.intAwayScore !== null && ev.intAwayScore !== undefined && ev.intAwayScore !== "";
+      const statusText = (ev.strStatus || "").toLowerCase();
+
+      let matchState = "scheduled";
+      if (statusText.includes("ft") || statusText.includes("finished") || statusText.includes("aet") || statusText.includes("pen")) {
+        matchState = "finished";
+      } else if (statusText.includes("live") || statusText.includes("1h") || statusText.includes("2h") || statusText.includes("ht") || statusText.includes("progress")) {
+        matchState = "live";
+      } else if (hasHomeScore && hasAwayScore) {
+        matchState = "finished";
+      }
+
+      const rawTime = (ev.strTime || "20:00:00").slice(0, 5);
+
+      return {
+        id: Number(ev.idEvent) || Math.floor(Math.random() * 900000 + 100000),
+        league: leagueInfo.code,
+        leagueNameKey: leagueInfo.key,
+        home: ev.strHomeTeam || "Home",
+        away: ev.strAwayTeam || "Away",
+        homeLogo: ev.strHomeTeamBadge || "",
+        awayLogo: ev.strAwayTeamBadge || "",
+        homeScore: hasHomeScore ? Number(ev.intHomeScore) : 0,
+        awayScore: hasAwayScore ? Number(ev.intAwayScore) : 0,
+        state: matchState,
+        minute: matchState === "live" ? (ev.strProgress || ev.strStatus || t("live")) : undefined,
+        time: rawTime,
+        venue: ev.strVenue || "Stadium"
+      };
+    })
+    .filter(Boolean);
 }
 
 async function fetchRealMatchesIfConfigured(forceRefresh = false) {
-  if (!state.apiKey) {
-    return { source: "sample", matches: SAMPLE_MATCHES, error: null };
-  }
-
+  const key = (state.apiKey || "1").trim() || "1";
   const dateStr = getDateString(state.dateOffset);
-  const cacheKey = `sma_cache_matches_${dateStr}`;
+  const cacheKey = `sma_cache_tsdb_${dateStr}_${key}`;
+
   if (forceRefresh) {
     localStorage.removeItem(cacheKey);
   }
@@ -291,21 +297,21 @@ async function fetchRealMatchesIfConfigured(forceRefresh = false) {
   const now = Date.now();
 
   if (!forceRefresh && cached && now - cached.timestamp < 90000) {
-    return { source: "live", matches: cached.data, error: null };
+    return { source: "live", matches: cached.data };
   }
 
   try {
-    const endpoint = `https://api.football-data.org/v4/matches?dateFrom=${dateStr}&dateTo=${dateStr}`;
-    const json = await fetchFootballDataJson(endpoint, state.apiKey);
-    const mapped = mapFootballDataMatches(json.matches || []);
+    const url = `https://www.thesportsdb.com/api/v1/json/${encodeURIComponent(key)}/eventsday.php?d=${dateStr}&s=Soccer`;
+    const res = await fetch(url);
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+    const json = await res.json();
+    const mapped = mapSportsDbEvents(json.events || []);
     localStorage.setItem(cacheKey, JSON.stringify({ timestamp: now, data: mapped }));
-    return { source: "live", matches: mapped, error: null };
-  } catch (err) {
-    return {
-      source: "error",
-      matches: [],
-      error: err?.message || "Connection error"
-    };
+    return { source: "live", matches: mapped };
+  } catch {
+    return { source: "sample", matches: SAMPLE_MATCHES };
   }
 }
 
@@ -315,12 +321,6 @@ async function renderMatches(forceRefresh = false) {
   container.innerHTML = `<div class="loading-box">${t("loadingMatches")}</div>`;
 
   const result = await fetchRealMatchesIfConfigured(forceRefresh);
-
-  if (result.source === "error") {
-    container.innerHTML = `<div class="loading-box">تعذر جلب البيانات الحقيقية (${result.error}). تأكد من المفتاح أو جرب زر التحديث.</div>`;
-    return;
-  }
-
   let list = result.matches || [];
 
   if (state.league === "LIVE") {
